@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1E2A28">
+<title>TAPER — Nicotine & Craving Log</title>
+<style>
+  :root{
+    --bg:#F6F7F4; --ink:#1E2A28; --ink-soft:#4B5B57;
+    --teal:#2F6F63; --teal-dark:#1F4E45; --teal-light:#DCEAE6;
+    --amber:#C97A3D; --amber-light:#F5E3D3;
+    --slate:#4C6B8A; --slate-light:#E1E7EE;
+    --line:#DBE1DB; --card:#FFFFFF; --danger:#B4432F; --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased; padding-bottom:calc(72px + env(safe-area-inset-bottom));
+  }
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important;} }
+  .container{max-width:560px;margin:0 auto;padding:0 16px;}
+
+  header.top{ background:var(--ink); color:#F1F3F1; padding:calc(18px + env(safe-area-inset-top)) 16px 16px; }
+  header.top .inner{max-width:560px;margin:0 auto;display:flex;justify-content:space-between;align-items:flex-start;}
+  header.top h1{ font-size:22px;margin:0;font-weight:800;letter-spacing:-0.02em; }
+  header.top p{margin:2px 0 0;font-size:12.5px;color:#AEBDB8;letter-spacing:0.01em;}
+  header.top .date{font-size:12px;color:#AEBDB8;text-align:right;white-space:nowrap;padding-top:2px;}
+  .streak-chip{
+    display:inline-block;margin-top:8px;background:rgba(255,255,255,0.08);
+    border:1px solid rgba(255,255,255,0.18);color:#DCEAE6;font-size:12px;
+    padding:4px 10px;border-radius:999px;font-weight:600;letter-spacing:0.02em;
+  }
+
+  main{padding-top:16px;}
+  .view{display:none;}
+  .view.active{display:block;}
+
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px;margin-bottom:14px;box-shadow:0 1px 2px rgba(0,0,0,0.03);
+  }
+  .card h2{font-size:15px;margin:0 0 12px;font-weight:700;letter-spacing:-0.01em;}
+  .card h2 .sub{display:block;font-size:11px;color:var(--ink-soft);font-weight:500;margin-top:2px;}
+
+  label.field-label{
+    display:block;font-size:11px;text-transform:uppercase;letter-spacing:0.07em;
+    color:var(--ink-soft);font-weight:700;margin:14px 0 6px;
+  }
+  label.field-label:first-child{margin-top:0;}
+
+  input[type="datetime-local"], input[type="date"], input[type="text"], input[type="number"]{
+    width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;
+    font-size:14.5px;background:#FBFCFB;color:var(--ink);font-family:inherit;
+  }
+  input:focus{outline:2px solid var(--teal);outline-offset:1px;}
+
+  .chip-row{display:flex;flex-wrap:wrap;gap:8px;}
+  .chip{
+    border:1px solid var(--line);background:#FBFCFB;color:var(--ink-soft);
+    font-size:13px;font-weight:600;padding:8px 13px;border-radius:999px;cursor:pointer;
+    transition:background .12s,border-color .12s,color .12s;
+  }
+  .chip.selected{background:var(--teal-light);border-color:var(--teal);color:var(--teal-dark);}
+  .chip.selected.amber{background:var(--amber-light);border-color:var(--amber);color:#7A4522;}
+  .chip.selected.slate{background:var(--slate-light);border-color:var(--slate);color:#2E4A63;}
+
+  .intensity-wrap{display:flex;align-items:center;gap:12px;}
+  input[type="range"]{flex:1;accent-color:var(--amber);}
+  .intensity-val{font-weight:800;font-size:20px;min-width:34px;text-align:center;font-variant-numeric:tabular-nums;}
+
+  .toggle-row{display:flex;gap:8px;margin-top:2px;flex-wrap:wrap;}
+  .toggle-btn{
+    flex:1;min-width:90px;border:1px solid var(--line);background:#FBFCFB;border-radius:10px;
+    padding:10px;font-size:13px;font-weight:700;color:var(--ink-soft);cursor:pointer;
+  }
+  .toggle-btn.selected{background:var(--ink);color:#fff;border-color:var(--ink);}
+
+  textarea{
+    width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;
+    font-size:14px;font-family:inherit;background:#FBFCFB;color:var(--ink);resize:vertical;min-height:44px;
+  }
+
+  button.primary{
+    width:100%;margin-top:16px;background:var(--teal);color:#fff;border:none;
+    padding:13px;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;letter-spacing:0.01em;
+  }
+  button.primary:active{background:var(--teal-dark);}
+  button.primary.amber{background:var(--amber);}
+  button.primary.amber:active{background:#A5602C;}
+
+  .toast{
+    position:fixed;bottom:calc(84px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%) translateY(10px);
+    background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;font-weight:600;
+    opacity:0;transition:opacity .2s, transform .2s;pointer-events:none;z-index:50;max-width:80%;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+  .stat-box{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;}
+  .stat-box .num{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-0.01em;}
+  .stat-box .lbl{font-size:10.5px;text-transform:uppercase;letter-spacing:0.05em;color:var(--ink-soft);font-weight:700;margin-top:2px;}
+
+  .rhythm{display:flex;align-items:flex-end;gap:3px;height:110px;margin-top:6px;}
+  .rhythm .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;}
+  .rhythm .bar{width:100%;border-radius:4px 4px 2px 2px;min-height:3px;}
+  .rhythm .hr{font-size:8.5px;color:var(--ink-soft);margin-top:4px;}
+  .rhythm-legend{display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink-soft);margin-top:8px;}
+  .legend-grad{flex:1;height:6px;margin:0 8px;border-radius:4px;background:linear-gradient(90deg,var(--teal),var(--amber));align-self:center;}
+
+  .stackcol{flex:1;display:flex;flex-direction:column;align-items:center;}
+  .stackbars{width:100%;display:flex;flex-direction:column;justify-content:flex-end;}
+  .stackbars .seg{width:100%;}
+  .stack-lbl{font-size:8.5px;color:var(--ink-soft);margin-top:4px;}
+  .stack-wrap{display:flex;align-items:flex-end;gap:3px;}
+  .cat-legend{display:flex;gap:14px;margin-top:10px;flex-wrap:wrap;}
+  .cat-legend span{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--ink-soft);font-weight:600;}
+  .cat-legend .sw{width:9px;height:9px;border-radius:3px;display:inline-block;}
+
+  .progress-wrap{position:relative;height:130px;display:flex;align-items:flex-end;gap:2px;}
+  .progress-col{position:relative;flex:1;height:100%;}
+  .progress-bar{position:absolute;bottom:0;left:0;width:100%;background:var(--teal);border-radius:3px 3px 1px 1px;min-height:2px;}
+  .progress-target{position:absolute;left:-1px;right:-1px;height:2px;background:var(--amber);border-radius:1px;}
+  .plan-status{margin-top:10px;padding:10px 12px;border-radius:10px;font-size:12.5px;font-weight:700;}
+  .plan-status.ok{background:var(--teal-light);color:var(--teal-dark);}
+  .plan-status.over{background:var(--amber-light);color:#7A4522;}
+  .progress-legend{display:flex;gap:14px;margin-top:8px;font-size:10.5px;color:var(--ink-soft);font-weight:600;}
+  .progress-legend span{display:inline-flex;align-items:center;gap:5px;}
+  .progress-legend .sw{width:9px;height:9px;border-radius:3px;display:inline-block;}
+
+  .gap-hero{text-align:center;padding:4px 0 2px;}
+  .gap-hero .big{font-size:32px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--teal-dark);letter-spacing:-0.01em;}
+  .gap-hero .lbl{font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:var(--ink-soft);font-weight:700;margin-top:2px;}
+  .badge-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;justify-content:center;}
+  .badge{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:11.5px;font-weight:700;color:#AEB8B4;background:#FBFCFB;}
+  .badge.done{background:var(--teal);border-color:var(--teal);color:#fff;}
+  .best-streak{margin-top:10px;font-size:12px;color:var(--ink-soft);text-align:center;font-weight:600;}
+
+  .trigger-row{display:flex;align-items:center;gap:10px;margin-bottom:9px;}
+  .trigger-row .name{width:104px;font-size:12.5px;font-weight:600;flex-shrink:0;}
+  .trigger-row .track{flex:1;background:var(--bg);border-radius:6px;height:10px;overflow:hidden;}
+  .trigger-row .fill{height:100%;background:var(--amber);border-radius:6px;}
+  .trigger-row .count{font-size:12px;font-weight:700;color:var(--ink-soft);width:22px;text-align:right;}
+
+  .empty-note{font-size:13px;color:var(--ink-soft);padding:6px 0;}
+
+  details.settings summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--teal-dark);list-style:none;}
+  details.settings summary::-webkit-details-marker{display:none;}
+
+  .filter-row{display:flex;gap:8px;margin-bottom:12px;}
+  .entry{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);}
+  .entry:last-child{border-bottom:none;}
+  .entry .dot{width:8px;height:8px;border-radius:50%;margin-top:5px;flex-shrink:0;}
+  .entry .dot.vape{background:var(--teal);}
+  .entry .dot.snus{background:var(--amber);}
+  .entry .dot.nrt{background:var(--slate);}
+  .entry .dot.craving{background:#8A4C6B;}
+  .entry .main{flex:1;}
+  .entry .title{font-size:13.5px;font-weight:700;}
+  .entry .meta{font-size:11.5px;color:var(--ink-soft);margin-top:1px;}
+  .entry .note{font-size:12px;color:var(--ink-soft);margin-top:3px;font-style:italic;}
+  .entry .del{background:none;border:none;color:var(--danger);font-size:12px;font-weight:700;cursor:pointer;padding:4px;}
+
+  .util-row{display:flex;gap:8px;margin-top:4px;}
+  .util-btn{flex:1;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px;font-size:12.5px;font-weight:700;color:var(--ink-soft);cursor:pointer;text-align:center;}
+  .util-btn.danger{color:var(--danger);border-color:#E3C3BB;}
+
+  .affirmation-box{
+    background:linear-gradient(135deg,var(--teal-light),#fff);border:1px solid var(--teal-light);
+    border-radius:12px;padding:16px;font-size:15px;font-weight:600;line-height:1.5;color:var(--teal-dark);
+  }
+  .own-affirm{padding:10px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;align-items:flex-start;}
+  .own-affirm:last-child{border-bottom:none;}
+  .own-affirm .txt{font-size:13.5px;flex:1;}
+  .own-affirm .dt{font-size:10.5px;color:var(--ink-soft);margin-top:2px;}
+
+  nav.bottom{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:40;}
+  nav.bottom button{flex:1;background:none;border:none;padding:9px 0 7px;display:flex;flex-direction:column;align-items:center;gap:3px;color:#9AA6A1;cursor:pointer;font-size:10.5px;font-weight:700;}
+  nav.bottom button.active{color:var(--teal-dark);}
+  nav.bottom svg{width:20px;height:20px;}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="inner">
+    <div>
+      <h1>TAPER</h1>
+      <p>Nicotine dose &amp; craving log</p>
+      <div id="streakChip" class="streak-chip" style="display:none;"></div>
+    </div>
+    <div class="date" id="todayDate"></div>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- LOG VIEW -->
+  <section class="view active" id="view-log">
+
+    <div class="card">
+      <h2>Log a dose</h2>
+      <label class="field-label">Category</label>
+      <div class="toggle-row" id="doseCategoryToggle">
+        <button class="toggle-btn" data-val="vape">Vape</button>
+        <button class="toggle-btn" data-val="snus">Snus</button>
+        <button class="toggle-btn" data-val="nrt">Spray / Gum</button>
+      </div>
+
+      <div id="vapeForm" style="display:none;">
+        <label class="field-label">Device type</label>
+        <div class="chip-row" id="vapeTypeChips">
+          <button class="chip" data-val="Disposable">Disposable</button>
+          <button class="chip" data-val="E-liquid">E-liquid (refillable)</button>
+        </div>
+        <label class="field-label">Nicotine strength (mg/mL)</label>
+        <div class="chip-row" id="vapeStrengthChips">
+          <button class="chip" data-val="3">3</button>
+          <button class="chip" data-val="6">6</button>
+          <button class="chip" data-val="12">12</button>
+          <button class="chip" data-val="20">20</button>
+        </div>
+        <input type="number" id="vapeStrengthCustom" placeholder="Or enter custom mg/mL" style="margin-top:8px;">
+        <label class="field-label">Puffs (optional estimate)</label>
+        <input type="number" id="vapePuffs" placeholder="e.g. 10" min="0">
+      </div>
+
+      <div id="snusForm" style="display:none;">
+        <label class="field-label">Pouch strength (mg)</label>
+        <div class="chip-row" id="snusStrengthChips">
+          <button class="chip" data-val="6">6</button>
+          <button class="chip" data-val="8">8</button>
+          <button class="chip" data-val="11">11</button>
+          <button class="chip" data-val="16">16</button>
+          <button class="chip" data-val="20">20</button>
+        </div>
+        <input type="number" id="snusStrengthCustom" placeholder="Or enter custom mg" style="margin-top:8px;">
+        <label class="field-label">Pouches</label>
+        <input type="number" id="snusAmount" value="1" min="1">
+      </div>
+
+      <div id="nrtForm" style="display:none;">
+        <label class="field-label">Product</label>
+        <div class="chip-row" id="nrtTypeChips">
+          <button class="chip" data-val="Spray">Spray</button>
+          <button class="chip" data-val="Gum 2mg">Gum 2mg</button>
+          <button class="chip" data-val="Gum 4mg">Gum 4mg</button>
+        </div>
+        <div id="sprayMgWrap" style="display:none;">
+          <label class="field-label">mg per spray</label>
+          <input type="number" id="sprayMg" value="1" min="0" step="0.1">
+        </div>
+        <label class="field-label" id="nrtAmountLabel">Amount</label>
+        <input type="number" id="nrtAmount" value="1" min="1">
+      </div>
+
+      <label class="field-label">Time</label>
+      <input type="datetime-local" id="doseTime">
+      <label class="field-label">Note (optional)</label>
+      <textarea id="doseNote" placeholder="Anything worth remembering"></textarea>
+      <button class="primary" id="submitDose">Log dose</button>
+    </div>
+
+    <div class="card">
+      <h2>Log a craving</h2>
+      <label class="field-label">Intensity</label>
+      <div class="intensity-wrap">
+        <input type="range" id="cravingIntensity" min="1" max="10" value="5">
+        <div class="intensity-val" id="cravingIntensityVal">5</div>
+      </div>
+      <label class="field-label">Trigger (select any that apply)</label>
+      <div class="chip-row" id="triggerChips">
+        <button class="chip" data-val="Stress">Stress</button>
+        <button class="chip" data-val="Boredom">Boredom</button>
+        <button class="chip" data-val="After meal">After meal</button>
+        <button class="chip" data-val="Coffee/tea">Coffee/tea</button>
+        <button class="chip" data-val="Alcohol">Alcohol</button>
+        <button class="chip" data-val="Work break">Work break</button>
+        <button class="chip" data-val="Social situation">Social situation</button>
+        <button class="chip" data-val="Driving">Driving</button>
+        <button class="chip" data-val="Just woke up">Just woke up</button>
+        <button class="chip" data-val="No clear trigger">No clear trigger</button>
+        <button class="chip" data-val="Other">Other</button>
+      </div>
+      <label class="field-label">Did you use nicotine for this craving?</label>
+      <div class="toggle-row" id="usedToggle">
+        <button class="toggle-btn" data-val="yes">Yes</button>
+        <button class="toggle-btn" data-val="no">No — resisted</button>
+      </div>
+      <label class="field-label">Time</label>
+      <input type="datetime-local" id="cravingTime">
+      <label class="field-label">Note (optional)</label>
+      <textarea id="cravingNote" placeholder="What was happening"></textarea>
+      <button class="primary amber" id="submitCraving">Log craving</button>
+    </div>
+
+  </section>
+
+  <!-- DASHBOARD VIEW -->
+  <section class="view" id="view-dash">
+
+    <div class="stat-grid">
+      <div class="stat-box"><div class="num" id="statDosesToday">0</div><div class="lbl">Doses today</div></div>
+      <div class="stat-box"><div class="num" id="statCravingsToday">0</div><div class="lbl">Cravings today</div></div>
+      <div class="stat-box"><div class="num" id="statMgToday">0</div><div class="lbl">Nicotine today (mg)*</div></div>
+      <div class="stat-box"><div class="num" id="statVapeToday">0</div><div class="lbl">Vape sessions today</div></div>
+      <div class="stat-box"><div class="num" id="statAvgIntensity">–</div><div class="lbl">Avg craving (7d)</div></div>
+      <div class="stat-box"><div class="num" id="statResistRate">–</div><div class="lbl">Resisted (7d)</div></div>
+    </div>
+    <p class="empty-note" style="margin-top:-6px;">*Snus, spray and gum only. Vape mg intake can't be reliably estimated from puffs, so it's tracked separately as sessions.</p>
+
+    <div class="card">
+      <h2>Reduction plan<span class="sub">Set a baseline and a target date — today's logged doses are checked against a daily taper target</span></h2>
+      <label class="field-label">Baseline doses/day (where you're starting)</label>
+      <input type="number" id="planBaseline" min="0" step="0.5">
+      <label class="field-label">Target doses/day (where you're aiming)</label>
+      <input type="number" id="planTarget" min="0" step="0.5" value="0">
+      <label class="field-label">Target date</label>
+      <input type="date" id="planTargetDate">
+      <button class="primary" id="savePlan">Save plan</button>
+      <div id="planStatus"></div>
+    </div>
+
+    <div class="card">
+      <h2>Progress<span class="sub">Total doses per day, last 30 days — amber line is your taper target</span></h2>
+      <div class="progress-wrap" id="progressChart"></div>
+      <div class="progress-legend">
+        <span><i class="sw" style="background:var(--teal);"></i>Actual doses</span>
+        <span><i class="sw" style="background:var(--amber);"></i>Taper target</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Doses by hour<span class="sub">All-time — where your usage clusters across the day, by category</span></h2>
+      <div class="stack-wrap" id="hourStackChart" style="height:110px;"></div>
+      <div class="cat-legend">
+        <span><i class="sw" style="background:var(--teal);"></i>Vape</span>
+        <span><i class="sw" style="background:var(--amber);"></i>Snus</span>
+        <span><i class="sw" style="background:var(--slate);"></i>Spray/Gum</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Craving rhythm by hour<span class="sub">Bar height = frequency, color = average intensity</span></h2>
+      <div class="rhythm" id="rhythmChart"></div>
+      <div class="rhythm-legend"><span>Low intensity</span><div class="legend-grad"></div><span>High intensity</span></div>
+    </div>
+
+    <div class="card">
+      <h2>Doses per day<span class="sub">Last 14 days, by category</span></h2>
+      <div class="stack-wrap" id="dayStackChart" style="height:90px;"></div>
+      <div class="cat-legend">
+        <span><i class="sw" style="background:var(--teal);"></i>Vape</span>
+        <span><i class="sw" style="background:var(--amber);"></i>Snus</span>
+        <span><i class="sw" style="background:var(--slate);"></i>Spray/Gum</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Top triggers<span class="sub">All time, ranked by frequency</span></h2>
+      <div id="triggerList"></div>
+    </div>
+
+    <div class="card">
+      <details class="settings">
+        <summary>Settings</summary>
+        <label class="field-label">Quit / reduction start date (optional)</label>
+        <input type="datetime-local" id="quitDateInput">
+        <button class="primary" id="saveQuitDate" style="margin-top:10px;">Save date</button>
+      </details>
+    </div>
+
+  </section>
+
+  <!-- MOTIVATION VIEW -->
+  <section class="view" id="view-motivation">
+
+    <div class="card">
+      <div class="gap-hero">
+        <div class="big" id="gapBig">–</div>
+        <div class="lbl">Since your last dose</div>
+      </div>
+      <div class="badge-row" id="badgeRow"></div>
+      <div class="best-streak" id="bestStreakText"></div>
+    </div>
+
+    <div class="card">
+      <h2>Today's reminder</h2>
+      <div class="affirmation-box" id="todaysAffirmation"></div>
+    </div>
+    <div class="card">
+      <h2>Your reasons<span class="sub">Write down why you're doing this. Come back to it when a craving hits.</span></h2>
+      <textarea id="ownAffirmationInput" placeholder="A reason, a goal, a reminder for yourself"></textarea>
+      <button class="primary" id="saveAffirmation">Save</button>
+      <div id="ownAffirmationsList" style="margin-top:14px;"></div>
+    </div>
+  </section>
+
+  <!-- HISTORY VIEW -->
+  <section class="view" id="view-history">
+    <div class="card">
+      <div class="filter-row">
+        <button class="chip selected" data-filter="all">All</button>
+        <button class="chip" data-filter="dose">Doses</button>
+        <button class="chip" data-filter="craving">Cravings</button>
+      </div>
+      <div id="historyList"><p class="empty-note">Nothing logged yet.</p></div>
+    </div>
+    <div class="util-row">
+      <button class="util-btn" id="exportCsv">Export CSV</button>
+      <button class="util-btn danger" id="clearAll">Clear all data</button>
+    </div>
+  </section>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<nav class="bottom">
+  <button class="active" data-view="log">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+    Log
+  </button>
+  <button data-view="dash">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16M8 19V9m4 10V5m4 14v-7"/></svg>
+    Dashboard
+  </button>
+  <button data-view="motivation">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.35-9.5-8.5C.8 9 2.3 5.3 6 5.3c2 0 3.4 1.4 6 4 2.6-2.6 4-4 6-4 3.7 0 5.2 3.7 3.5 7.2C19 16.65 12 21 12 21z"/></svg>
+    Motivation
+  </button>
+  <button data-view="history">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+    History
+  </button>
+</nav>
+
+<script>
+(function(){
+
+  var STORAGE_KEY = 'taperTrackerData_v2';
+  var memoryFallback = { doses: [], cravings: [], affirmations: [], settings: {} };
+  var storageWorks = true;
+  try{ var t='__taper_test__'; localStorage.setItem(t,'1'); localStorage.removeItem(t); }catch(e){ storageWorks = false; }
+
+  function loadData(){
+    if(!storageWorks) return memoryFallback;
+    try{
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if(!raw) return { doses: [], cravings: [], affirmations: [], settings: {} };
+      var p = JSON.parse(raw);
+      p.doses = p.doses || []; p.cravings = p.cravings || []; p.affirmations = p.affirmations || []; p.settings = p.settings || {};
+      return p;
+    }catch(e){ return { doses: [], cravings: [], affirmations: [], settings: {} }; }
+  }
+  function saveData(d){ if(!storageWorks){ memoryFallback = d; return; } try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); }catch(e){} }
+
+  var data = loadData();
+  if(!storageWorks){ showToast('Storage unavailable in this preview — save the file and open it directly for data to persist.'); }
+
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+  var toastEl = document.getElementById('toast');
+  var toastTimer;
+  function showToast(msg){
+    toastEl.textContent = msg; toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove('show'); }, 2400);
+  }
+
+  var navButtons = document.querySelectorAll('nav.bottom button');
+  navButtons.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      navButtons.forEach(function(b){ b.classList.remove('active'); });
+      btn.classList.add('active');
+      document.querySelectorAll('.view').forEach(function(v){ v.classList.remove('active'); });
+      document.getElementById('view-' + btn.dataset.view).classList.add('active');
+      if(btn.dataset.view === 'dash') renderDashboard();
+      if(btn.dataset.view === 'history') renderHistory();
+      if(btn.dataset.view === 'motivation') renderMotivation();
+    });
+  });
+
+  document.getElementById('todayDate').textContent = new Date().toLocaleDateString(undefined,{weekday:'short', month:'short', day:'numeric'});
+
+  function nowLocalInputValue(){
+    var d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    return d.toISOString().slice(0,16);
+  }
+  document.getElementById('doseTime').value = nowLocalInputValue();
+  document.getElementById('cravingTime').value = nowLocalInputValue();
+
+  function singleSelect(wrap, cls){
+    wrap.querySelectorAll('.chip').forEach(function(c){ c.classList.remove('selected'); if(cls) c.classList.remove(cls); });
+  }
+
+  /* ---------- dose category switching ---------- */
+  var selectedCategory = null;
+  var catToggle = document.getElementById('doseCategoryToggle');
+  var vapeForm = document.getElementById('vapeForm'), snusForm = document.getElementById('snusForm'), nrtForm = document.getElementById('nrtForm');
+  catToggle.querySelectorAll('.toggle-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      catToggle.querySelectorAll('.toggle-btn').forEach(function(b){ b.classList.remove('selected'); });
+      btn.classList.add('selected');
+      selectedCategory = btn.dataset.val;
+      vapeForm.style.display = selectedCategory === 'vape' ? 'block' : 'none';
+      snusForm.style.display = selectedCategory === 'snus' ? 'block' : 'none';
+      nrtForm.style.display = selectedCategory === 'nrt' ? 'block' : 'none';
+    });
+  });
+
+  var vapeType = null;
+  var vapeTypeChips = document.getElementById('vapeTypeChips');
+  vapeTypeChips.querySelectorAll('.chip').forEach(function(c){
+    c.addEventListener('click', function(){ singleSelect(vapeTypeChips); c.classList.add('selected'); vapeType = c.dataset.val; });
+  });
+  var vapeStrengthChips = document.getElementById('vapeStrengthChips');
+  vapeStrengthChips.querySelectorAll('.chip').forEach(function(c){
+    c.addEventListener('click', function(){
+      singleSelect(vapeStrengthChips); c.classList.add('selected');
+      document.getElementById('vapeStrengthCustom').value = '';
+    });
+  });
+
+  var snusStrengthChips = document.getElementById('snusStrengthChips');
+  snusStrengthChips.querySelectorAll('.chip').forEach(function(c){
+    c.addEventListener('click', function(){
+      singleSelect(snusStrengthChips, 'amber'); c.classList.add('selected'); c.classList.add('amber');
+      document.getElementById('snusStrengthCustom').value = '';
+    });
+  });
+
+  var nrtType = null;
+  var nrtTypeChips = document.getElementById('nrtTypeChips');
+  nrtTypeChips.querySelectorAll('.chip').forEach(function(c){
+    c.addEventListener('click', function(){
+      singleSelect(nrtTypeChips, 'slate'); c.classList.add('selected'); c.classList.add('slate');
+      nrtType = c.dataset.val;
+      document.getElementById('sprayMgWrap').style.display = (nrtType === 'Spray') ? 'block' : 'none';
+      document.getElementById('nrtAmountLabel').textContent = (nrtType === 'Spray') ? 'Sprays' : (nrtType ? 'Pieces' : 'Amount');
+    });
+  });
+
+  function getVapeStrength(){
+    var custom = parseFloat(document.getElementById('vapeStrengthCustom').value);
+    if(!isNaN(custom) && custom > 0) return custom;
+    var sel = vapeStrengthChips.querySelector('.chip.selected');
+    return sel ? parseFloat(sel.dataset.val) : null;
+  }
+  function getSnusStrength(){
+    var custom = parseFloat(document.getElementById('snusStrengthCustom').value);
+    if(!isNaN(custom) && custom > 0) return custom;
+    var sel = snusStrengthChips.querySelector('.chip.selected');
+    return sel ? parseFloat(sel.dataset.val) : null;
+  }
+
+  function resetDoseForm(){
+    catToggle.querySelectorAll('.toggle-btn').forEach(function(b){ b.classList.remove('selected'); });
+    vapeForm.style.display = 'none'; snusForm.style.display = 'none'; nrtForm.style.display = 'none';
+    selectedCategory = null; vapeType = null; nrtType = null;
+    singleSelect(vapeTypeChips); singleSelect(vapeStrengthChips); singleSelect(snusStrengthChips,'amber'); singleSelect(nrtTypeChips,'slate');
+    document.getElementById('vapeStrengthCustom').value = '';
+    document.getElementById('vapePuffs').value = '';
+    document.getElementById('snusStrengthCustom').value = '';
+    document.getElementById('snusAmount').value = '1';
+    document.getElementById('sprayMgWrap').style.display = 'none';
+    document.getElementById('sprayMg').value = '1';
+    document.getElementById('nrtAmount').value = '1';
+    document.getElementById('nrtAmountLabel').textContent = 'Amount';
+    document.getElementById('doseNote').value = '';
+    document.getElementById('doseTime').value = nowLocalInputValue();
+  }
+
+  document.getElementById('submitDose').addEventListener('click', function(){
+    if(!selectedCategory){ showToast('Choose vape, snus, or spray/gum'); return; }
+    var timeVal = document.getElementById('doseTime').value;
+    if(!timeVal){ showToast('Set a time'); return; }
+    var entry = { id: uid(), category: selectedCategory, note: document.getElementById('doseNote').value.trim(), timestamp: new Date(timeVal).toISOString() };
+
+    if(selectedCategory === 'vape'){
+      if(!vapeType){ showToast('Pick disposable or e-liquid'); return; }
+      var vStrength = getVapeStrength();
+      if(!vStrength){ showToast('Set the nicotine strength (mg/mL)'); return; }
+      var puffs = parseInt(document.getElementById('vapePuffs').value, 10);
+      entry.label = vapeType + ' ' + vStrength + 'mg/mL';
+      entry.strength = vStrength; entry.amount = isNaN(puffs) ? null : puffs; entry.estimatedMg = null;
+      entry.meta = vStrength + ' mg/mL' + (!isNaN(puffs) ? ', ' + puffs + ' puffs' : '');
+    } else if(selectedCategory === 'snus'){
+      var sStrength = getSnusStrength();
+      if(!sStrength){ showToast('Set the pouch strength (mg)'); return; }
+      var sAmount = parseInt(document.getElementById('snusAmount').value, 10) || 1;
+      entry.label = 'Snus ' + sStrength + 'mg' + (sAmount > 1 ? ' x' + sAmount : '');
+      entry.strength = sStrength; entry.amount = sAmount; entry.estimatedMg = sStrength * sAmount;
+      entry.meta = sAmount + ' pouch(es) at ' + sStrength + 'mg = ' + entry.estimatedMg + 'mg';
+    } else {
+      if(!nrtType){ showToast('Pick spray, gum 2mg, or gum 4mg'); return; }
+      var nAmount = parseInt(document.getElementById('nrtAmount').value, 10) || 1;
+      var perUnit;
+      if(nrtType === 'Spray'){ perUnit = parseFloat(document.getElementById('sprayMg').value) || 1; entry.label = 'Spray x' + nAmount; }
+      else if(nrtType === 'Gum 2mg'){ perUnit = 2; entry.label = 'Gum 2mg x' + nAmount; }
+      else { perUnit = 4; entry.label = 'Gum 4mg x' + nAmount; }
+      entry.strength = perUnit; entry.amount = nAmount; entry.estimatedMg = perUnit * nAmount;
+      entry.meta = nAmount + ' x ' + perUnit + 'mg = ' + entry.estimatedMg + 'mg';
+    }
+
+    data.doses.push(entry);
+    saveData(data);
+    showToast('Logged: ' + entry.label);
+    resetDoseForm();
+  });
+
+  /* ---------- craving form ---------- */
+  var intensitySlider = document.getElementById('cravingIntensity');
+  var intensityVal = document.getElementById('cravingIntensityVal');
+  intensitySlider.addEventListener('input', function(){ intensityVal.textContent = intensitySlider.value; });
+
+  var selectedTriggers = [];
+  var triggerChipsWrap = document.getElementById('triggerChips');
+  triggerChipsWrap.querySelectorAll('.chip').forEach(function(chip){
+    chip.addEventListener('click', function(){
+      var val = chip.dataset.val;
+      if(chip.classList.contains('selected')){
+        chip.classList.remove('selected'); selectedTriggers = selectedTriggers.filter(function(v){ return v !== val; });
+      } else { chip.classList.add('selected'); selectedTriggers.push(val); }
+    });
+  });
+
+  var usedNicotineVal = null;
+  var usedToggleWrap = document.getElementById('usedToggle');
+  usedToggleWrap.querySelectorAll('.toggle-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      usedToggleWrap.querySelectorAll('.toggle-btn').forEach(function(b){ b.classList.remove('selected'); });
+      btn.classList.add('selected'); usedNicotineVal = btn.dataset.val;
+    });
+  });
+
+  document.getElementById('submitCraving').addEventListener('click', function(){
+    if(selectedTriggers.length === 0){ showToast('Pick at least one trigger'); return; }
+    if(!usedNicotineVal){ showToast('Say whether you used nicotine'); return; }
+    var timeVal = document.getElementById('cravingTime').value;
+    if(!timeVal){ showToast('Set a time'); return; }
+    data.cravings.push({
+      id: uid(), intensity: parseInt(intensitySlider.value, 10), triggers: selectedTriggers.slice(),
+      usedNicotine: usedNicotineVal === 'yes', note: document.getElementById('cravingNote').value.trim(),
+      timestamp: new Date(timeVal).toISOString()
+    });
+    saveData(data);
+    showToast('Craving logged');
+    triggerChipsWrap.querySelectorAll('.chip').forEach(function(c){ c.classList.remove('selected'); });
+    usedToggleWrap.querySelectorAll('.toggle-btn').forEach(function(b){ b.classList.remove('selected'); });
+    selectedTriggers = []; usedNicotineVal = null;
+    intensitySlider.value = 5; intensityVal.textContent = '5';
+    document.getElementById('cravingNote').value = '';
+    document.getElementById('cravingTime').value = nowLocalInputValue();
+  });
+
+  /* ---------- settings: quit date ---------- */
+  if(data.settings.quitDate){ document.getElementById('quitDateInput').value = data.settings.quitDate.slice(0,16); }
+  document.getElementById('saveQuitDate').addEventListener('click', function(){
+    var v = document.getElementById('quitDateInput').value;
+    data.settings.quitDate = v ? new Date(v).toISOString() : null;
+    saveData(data); showToast('Saved'); renderStreak();
+  });
+
+  function renderStreak(){
+    var chip = document.getElementById('streakChip');
+    if(!data.settings.quitDate){ chip.style.display = 'none'; return; }
+    var start = new Date(data.settings.quitDate);
+    var diffDays = Math.floor((Date.now() - start.getTime()) / 86400000);
+    if(diffDays < 0){ chip.style.display = 'none'; return; }
+    chip.style.display = 'inline-block';
+    chip.textContent = 'Day ' + diffDays + ' since ' + start.toLocaleDateString(undefined,{month:'short', day:'numeric'});
+  }
+  renderStreak();
+
+  /* ---------- reduction plan ---------- */
+  if(data.settings.reductionPlan){
+    document.getElementById('planBaseline').value = data.settings.reductionPlan.baseline;
+    document.getElementById('planTarget').value = data.settings.reductionPlan.target;
+    document.getElementById('planTargetDate').value = data.settings.reductionPlan.targetDate;
+  }
+  document.getElementById('savePlan').addEventListener('click', function(){
+    var baseline = parseFloat(document.getElementById('planBaseline').value);
+    var target = parseFloat(document.getElementById('planTarget').value);
+    var targetDate = document.getElementById('planTargetDate').value;
+    if(isNaN(baseline) || !targetDate){ showToast('Set a baseline and a target date'); return; }
+    data.settings.reductionPlan = {
+      startDate: (data.settings.reductionPlan && data.settings.reductionPlan.startDate) || new Date().toISOString(),
+      baseline: baseline, target: isNaN(target) ? 0 : target, targetDate: targetDate
+    };
+    saveData(data); showToast('Plan saved'); renderDashboard();
+  });
+
+  function getPlanTargetForDate(dateObj){
+    var plan = data.settings.reductionPlan;
+    if(!plan) return null;
+    var start = startOfDay(new Date(plan.startDate));
+    var end = startOfDay(new Date(plan.targetDate));
+    var d = startOfDay(dateObj);
+    if(d <= start) return plan.baseline;
+    if(d >= end) return plan.target;
+    var totalSpan = end.getTime() - start.getTime();
+    var elapsed = d.getTime() - start.getTime();
+    var frac = totalSpan > 0 ? elapsed / totalSpan : 1;
+    return plan.baseline + (plan.target - plan.baseline) * frac;
+  }
+
+  function renderPlanStatus(){
+    var el = document.getElementById('planStatus');
+    var plan = data.settings.reductionPlan;
+    if(!plan){ el.innerHTML = ''; el.className = ''; return; }
+    var todayTarget = getPlanTargetForDate(new Date());
+    var todayCount = data.doses.filter(function(d){ return new Date(d.timestamp) >= startOfDay(new Date()); }).length;
+    var roundedTarget = Math.round(todayTarget * 10) / 10;
+    var cls = todayCount <= todayTarget ? 'ok' : 'over';
+    el.className = 'plan-status ' + cls;
+    el.textContent = "Today's target: " + roundedTarget + ' · Logged so far: ' + todayCount + (cls === 'ok' ? ' — on track' : ' — over target, that\'s okay, refocus tomorrow');
+  }
+
+  function renderProgressChart(){
+    var container = document.getElementById('progressChart');
+    container.innerHTML = '';
+    var now = new Date();
+    var buckets = [];
+    for(var i=29; i>=0; i--){
+      var dayStart = startOfDay(new Date(now.getTime() - i*86400000));
+      var dayEnd = new Date(dayStart.getTime() + 86400000);
+      var count = data.doses.filter(function(d){ var ts=new Date(d.timestamp); return ts>=dayStart && ts<dayEnd; }).length;
+      var target = getPlanTargetForDate(dayStart);
+      buckets.push({ count: count, target: target });
+    }
+    var maxVal = Math.max.apply(null, buckets.map(function(b){ return Math.max(b.count, b.target || 0); }).concat([1]));
+    buckets.forEach(function(b){
+      var col = document.createElement('div'); col.className = 'progress-col';
+      var bar = document.createElement('div'); bar.className = 'progress-bar';
+      bar.style.height = Math.max((b.count / maxVal) * 100, b.count > 0 ? 3 : 1) + '%';
+      col.appendChild(bar);
+      if(b.target !== null){
+        var tick = document.createElement('div'); tick.className = 'progress-target';
+        tick.style.bottom = ((b.target / maxVal) * 100) + '%';
+        col.appendChild(tick);
+      }
+      container.appendChild(col);
+    });
+  }
+
+  /* ---------- color helpers ---------- */
+  function lerp(a,b,t){ return a + (b-a)*t; }
+  function lerpColor(hex1, hex2, t){
+    var c1=hexToRgb(hex1), c2=hexToRgb(hex2);
+    return 'rgb(' + Math.round(lerp(c1.r,c2.r,t)) + ',' + Math.round(lerp(c1.g,c2.g,t)) + ',' + Math.round(lerp(c1.b,c2.b,t)) + ')';
+  }
+  function hexToRgb(hex){ hex=hex.replace('#',''); return { r:parseInt(hex.substr(0,2),16), g:parseInt(hex.substr(2,2),16), b:parseInt(hex.substr(4,2),16) }; }
+  function escapeHtml(str){ var d=document.createElement('div'); d.textContent=str; return d.innerHTML; }
+  function startOfDay(d){ var x=new Date(d); x.setHours(0,0,0,0); return x; }
+
+  var CAT_COLORS = { vape:'#2F6F63', snus:'#C97A3D', nrt:'#4C6B8A' };
+
+  function buildStackedChart(container, buckets, heightPx){
+    container.innerHTML = '';
+    container.style.height = heightPx + 'px';
+    var maxTotal = Math.max.apply(null, buckets.map(function(b){ return b.vape + b.snus + b.nrt; }).concat([1]));
+    buckets.forEach(function(b){
+      var col = document.createElement('div');
+      col.className = 'stackcol';
+      var stack = document.createElement('div');
+      stack.className = 'stackbars';
+      stack.style.height = heightPx + 'px';
+      var order = [ ['nrt', b.nrt], ['snus', b.snus], ['vape', b.vape] ];
+      order.forEach(function(pair){
+        var val = pair[1];
+        if(val <= 0) return;
+        var seg = document.createElement('div');
+        seg.className = 'seg';
+        seg.style.height = Math.max((val / maxTotal) * heightPx, 3) + 'px';
+        seg.style.background = CAT_COLORS[pair[0]];
+        stack.appendChild(seg);
+      });
+      col.appendChild(stack);
+      var lbl = document.createElement('div');
+      lbl.className = 'stack-lbl';
+      lbl.textContent = b.label;
+      col.appendChild(lbl);
+      container.appendChild(col);
+    });
+  }
+
+  function renderDashboard(){
+    var now = new Date();
+    var todayStart = startOfDay(now);
+    var sevenDaysAgo = new Date(now.getTime() - 7*86400000);
+
+    var dosesTodayArr = data.doses.filter(function(d){ return new Date(d.timestamp) >= todayStart; });
+    var cravingsTodayArr = data.cravings.filter(function(c){ return new Date(c.timestamp) >= todayStart; });
+    var mgToday = dosesTodayArr.reduce(function(s,d){ return s + (d.estimatedMg || 0); }, 0);
+    var vapeToday = dosesTodayArr.filter(function(d){ return d.category === 'vape'; }).length;
+
+    var cravings7d = data.cravings.filter(function(c){ return new Date(c.timestamp) >= sevenDaysAgo; });
+    var avgIntensity = cravings7d.length ? (cravings7d.reduce(function(s,c){ return s + c.intensity; },0) / cravings7d.length) : null;
+    var resisted7d = cravings7d.filter(function(c){ return !c.usedNicotine; }).length;
+    var resistRate = cravings7d.length ? Math.round((resisted7d / cravings7d.length) * 100) : null;
+
+    document.getElementById('statDosesToday').textContent = dosesTodayArr.length;
+    document.getElementById('statCravingsToday').textContent = cravingsTodayArr.length;
+    document.getElementById('statMgToday').textContent = mgToday % 1 === 0 ? mgToday : mgToday.toFixed(1);
+    document.getElementById('statVapeToday').textContent = vapeToday;
+    document.getElementById('statAvgIntensity').textContent = avgIntensity !== null ? avgIntensity.toFixed(1) : '–';
+    document.getElementById('statResistRate').textContent = resistRate !== null ? resistRate + '%' : '–';
+
+    renderPlanStatus();
+    renderProgressChart();
+
+    /* doses by hour, stacked */
+    var hourBuckets = [];
+    for(var h=0; h<24; h++){ hourBuckets.push({ label: (h%3===0? h : ''), vape:0, snus:0, nrt:0 }); }
+    data.doses.forEach(function(d){
+      var h2 = new Date(d.timestamp).getHours();
+      if(hourBuckets[h2] && hourBuckets[h2][d.category] !== undefined) hourBuckets[h2][d.category]++;
+    });
+    buildStackedChart(document.getElementById('hourStackChart'), hourBuckets, 110);
+
+    /* craving rhythm by hour (intensity-colored) */
+    var hourCounts = new Array(24).fill(0), hourIntensitySum = new Array(24).fill(0);
+    data.cravings.forEach(function(c){ var h3=new Date(c.timestamp).getHours(); hourCounts[h3]++; hourIntensitySum[h3]+=c.intensity; });
+    var maxHourCount = Math.max.apply(null, hourCounts.concat([1]));
+    var rhythmEl = document.getElementById('rhythmChart');
+    rhythmEl.innerHTML = '';
+    for(var h4=0; h4<24; h4++){
+      var col2 = document.createElement('div'); col2.className = 'col';
+      var bar2 = document.createElement('div'); bar2.className = 'bar';
+      var heightPct = (hourCounts[h4] / maxHourCount) * 100;
+      bar2.style.height = Math.max(heightPct, hourCounts[h4]>0 ? 6 : 2) + '%';
+      var avgInt = hourCounts[h4] ? (hourIntensitySum[h4] / hourCounts[h4]) : 0;
+      var tt = Math.max(0, Math.min(1, (avgInt - 1) / 9));
+      bar2.style.background = hourCounts[h4] ? lerpColor('#2F6F63', '#C97A3D', tt) : '#E3E7E2';
+      col2.appendChild(bar2);
+      if(h4 % 3 === 0){ var lbl2=document.createElement('div'); lbl2.className='hr'; lbl2.textContent=h4; col2.appendChild(lbl2); }
+      rhythmEl.appendChild(col2);
+    }
+
+    /* doses per day, last 14 days, stacked */
+    var dayBuckets = [];
+    for(var i=13; i>=0; i--){
+      var dayStart = startOfDay(new Date(now.getTime() - i*86400000));
+      var dayEnd = new Date(dayStart.getTime() + 86400000);
+      var dayDoses = data.doses.filter(function(d){ var ts=new Date(d.timestamp); return ts >= dayStart && ts < dayEnd; });
+      dayBuckets.push({
+        label: dayStart.getDate(),
+        vape: dayDoses.filter(function(d){ return d.category==='vape'; }).length,
+        snus: dayDoses.filter(function(d){ return d.category==='snus'; }).length,
+        nrt: dayDoses.filter(function(d){ return d.category==='nrt'; }).length
+      });
+    }
+    buildStackedChart(document.getElementById('dayStackChart'), dayBuckets, 90);
+
+    /* triggers */
+    var triggerCounts = {};
+    data.cravings.forEach(function(c){ (c.triggers||[]).forEach(function(tg){ triggerCounts[tg]=(triggerCounts[tg]||0)+1; }); });
+    var triggerArr = Object.keys(triggerCounts).map(function(k){ return { name:k, count:triggerCounts[k] }; });
+    triggerArr.sort(function(a,b){ return b.count - a.count; });
+    var triggerListEl = document.getElementById('triggerList');
+    triggerListEl.innerHTML = '';
+    if(triggerArr.length === 0){ triggerListEl.innerHTML = '<p class="empty-note">No cravings logged yet.</p>'; }
+    else {
+      var maxT = triggerArr[0].count;
+      triggerArr.slice(0,8).forEach(function(tt2){
+        var row = document.createElement('div'); row.className = 'trigger-row';
+        row.innerHTML = '<div class="name">' + escapeHtml(tt2.name) + '</div>' +
+          '<div class="track"><div class="fill" style="width:' + Math.round((tt2.count/maxT)*100) + '%;"></div></div>' +
+          '<div class="count">' + tt2.count + '</div>';
+        triggerListEl.appendChild(row);
+      });
+    }
+  }
+
+  /* ---------- motivation: gap hero + badges ---------- */
+  var MILESTONES = [
+    { hours: 1, label: '1 hour' },
+    { hours: 6, label: '6 hours' },
+    { hours: 12, label: '12 hours' },
+    { hours: 24, label: '24 hours' },
+    { hours: 48, label: '48 hours' },
+    { hours: 72, label: '3 days' },
+    { hours: 168, label: '1 week' },
+    { hours: 336, label: '2 weeks' },
+    { hours: 720, label: '1 month' }
+  ];
+
+  function computeLastDoseTime(){
+    if(data.doses.length === 0) return null;
+    return data.doses.reduce(function(max,d){ var t=new Date(d.timestamp).getTime(); return t>max?t:max; }, 0);
+  }
+  function computeBestGapHours(){
+    if(data.doses.length < 1) return null;
+    var times = data.doses.map(function(d){ return new Date(d.timestamp).getTime(); }).sort(function(a,b){ return a-b; });
+    var best = 0;
+    for(var i=1;i<times.length;i++){ var gap=times[i]-times[i-1]; if(gap>best) best=gap; }
+    var sinceLast = Date.now() - times[times.length-1];
+    if(sinceLast > best) best = sinceLast;
+    return best / 3600000;
+  }
+  function formatHours(hours){
+    if(hours >= 24){ return Math.floor(hours/24) + 'd ' + Math.floor(hours%24) + 'h'; }
+    return Math.floor(hours) + 'h ' + Math.floor((hours%1)*60) + 'm';
+  }
+
+  function renderGapHero(){
+    var big = document.getElementById('gapBig');
+    var lastTime = computeLastDoseTime();
+    if(lastTime === null){
+      big.textContent = '–';
+      document.getElementById('badgeRow').innerHTML = '';
+      document.getElementById('bestStreakText').textContent = 'Log your first dose to start tracking your gap.';
+      return;
+    }
+    var diffMs = Date.now() - lastTime;
+    var hours = diffMs / 3600000;
+    var d = Math.floor(hours/24), h = Math.floor(hours%24), m = Math.floor((diffMs/60000)%60);
+    big.textContent = d>0 ? (d+'d '+h+'h') : (h>0 ? (h+'h '+m+'m') : (m+'m'));
+    var badgeRow = document.getElementById('badgeRow');
+    badgeRow.innerHTML = '';
+    MILESTONES.forEach(function(ms){
+      var span = document.createElement('span');
+      span.className = 'badge' + (hours >= ms.hours ? ' done' : '');
+      span.textContent = ms.label;
+      badgeRow.appendChild(span);
+    });
+    var bestHours = computeBestGapHours();
+    document.getElementById('bestStreakText').textContent = bestHours !== null ? ('Personal best gap: ' + formatHours(bestHours)) : '';
+  }
+
+  var AFFIRMATIONS = [
+    "Nicotine cravings typically peak within 3 to 5 minutes and pass whether or not you respond to them.",
+    "Every reduction in daily nicotine intake lowers dependence, even before you reach zero.",
+    "A craving is a signal, not a command.",
+    "Withdrawal discomfort follows a predictable, declining curve over 2 to 4 weeks. It gets easier on a schedule.",
+    "Every resisted craving builds tolerance for the next one. You are not starting from zero each time.",
+    "The goal is fewer doses than last week, not perfection today.",
+    "Vaping and snus reduce some risks of smoking but keep nicotine dependence active. Reducing frequency still matters.",
+    "Logging a craving without acting on it is progress, whether or not it feels like it.",
+    "Most relapses happen in predictable situations. Knowing your triggers is how you get ahead of them.",
+    "The urge will pass. It always does.",
+    "You've gone hours without nicotine every night while asleep. You can extend that.",
+    "Reducing strength or frequency is real progress, not a compromise.",
+    "Cardiovascular and respiratory recovery starts within days of reduced nicotine exposure.",
+    "Habit-driven cravings fade faster than stress-driven ones. Notice which one this is before you react.",
+    "Delay ten minutes. Most cravings lose most of their intensity before that.",
+    "You don't need nicotine to get through this moment. You need to get through this moment.",
+    "Consistency in logging matters more than consistency in willpower.",
+    "A slip is data, not failure. Look at what led to it and adjust the plan.",
+    "Most people who quit successfully tried more than once. Persistence outperforms a perfect streak.",
+    "Fewer doses this week than last week is the only benchmark that matters right now.",
+    "Every badge on this screen is time your body spent recovering. That's earned, not lucky.",
+    "A new personal best gap means your tolerance for discomfort is growing, not just your willpower."
+  ];
+
+  function renderMotivation(){
+    renderGapHero();
+    var dayIndex = Math.floor(Date.now() / 86400000);
+    document.getElementById('todaysAffirmation').textContent = AFFIRMATIONS[dayIndex % AFFIRMATIONS.length];
+    var listEl = document.getElementById('ownAffirmationsList');
+    listEl.innerHTML = '';
+    var items = data.affirmations.slice().sort(function(a,b){ return new Date(b.timestamp) - new Date(a.timestamp); });
+    if(items.length === 0){ listEl.innerHTML = '<p class="empty-note">Nothing saved yet.</p>'; return; }
+    items.forEach(function(a){
+      var row = document.createElement('div'); row.className = 'own-affirm';
+      var when = new Date(a.timestamp).toLocaleDateString(undefined,{month:'short', day:'numeric'});
+      row.innerHTML = '<div><div class="txt">' + escapeHtml(a.text) + '</div><div class="dt">' + when + '</div></div>' +
+        '<button class="del" data-id="' + a.id + '">Delete</button>';
+      listEl.appendChild(row);
+    });
+    listEl.querySelectorAll('.del').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        data.affirmations = data.affirmations.filter(function(a){ return a.id !== btn.dataset.id; });
+        saveData(data); renderMotivation();
+      });
+    });
+  }
+  setInterval(renderGapHero, 30000);
+
+  document.getElementById('saveAffirmation').addEventListener('click', function(){
+    var val = document.getElementById('ownAffirmationInput').value.trim();
+    if(!val){ showToast('Write something first'); return; }
+    data.affirmations.push({ id: uid(), text: val, timestamp: new Date().toISOString() });
+    saveData(data);
+    document.getElementById('ownAffirmationInput').value = '';
+    showToast('Saved');
+    renderMotivation();
+  });
+
+  /* ---------- history ---------- */
+  var currentFilter = 'all';
+  document.querySelectorAll('.filter-row .chip').forEach(function(chip){
+    chip.addEventListener('click', function(){
+      document.querySelectorAll('.filter-row .chip').forEach(function(c){ c.classList.remove('selected'); });
+      chip.classList.add('selected'); currentFilter = chip.dataset.filter; renderHistory();
+    });
+  });
+
+  function renderHistory(){
+    var listEl = document.getElementById('historyList');
+    var entries = [];
+    data.doses.forEach(function(d){
+      entries.push({ kind:'dose', cat:d.category, id:d.id, timestamp:d.timestamp, title:d.label, meta:d.meta, note:d.note });
+    });
+    data.cravings.forEach(function(c){
+      entries.push({
+        kind:'craving', id:c.id, timestamp:c.timestamp,
+        title:'Craving — intensity ' + c.intensity + '/10 (' + (c.usedNicotine ? 'used nicotine' : 'resisted') + ')',
+        meta:(c.triggers||[]).join(', '), note:c.note
+      });
+    });
+    if(currentFilter !== 'all') entries = entries.filter(function(e){ return e.kind === currentFilter; });
+    entries.sort(function(a,b){ return new Date(b.timestamp) - new Date(a.timestamp); });
+
+    if(entries.length === 0){ listEl.innerHTML = '<p class="empty-note">Nothing logged yet.</p>'; return; }
+    listEl.innerHTML = '';
+    entries.forEach(function(e){
+      var row = document.createElement('div'); row.className = 'entry';
+      var when = new Date(e.timestamp).toLocaleString(undefined,{month:'short', day:'numeric', hour:'numeric', minute:'2-digit'});
+      var dotClass = e.kind === 'dose' ? e.cat : 'craving';
+      row.innerHTML = '<div class="dot ' + dotClass + '"></div>' +
+        '<div class="main"><div class="title">' + escapeHtml(e.title) + '</div>' +
+        '<div class="meta">' + when + (e.meta ? ' · ' + escapeHtml(e.meta) : '') + '</div>' +
+        (e.note ? '<div class="note">' + escapeHtml(e.note) + '</div>' : '') + '</div>' +
+        '<button class="del" data-kind="' + e.kind + '" data-id="' + e.id + '">Delete</button>';
+      listEl.appendChild(row);
+    });
+    listEl.querySelectorAll('.del').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var kind = btn.dataset.kind, id = btn.dataset.id;
+        if(kind === 'dose') data.doses = data.doses.filter(function(d){ return d.id !== id; });
+        else data.cravings = data.cravings.filter(function(c){ return c.id !== id; });
+        saveData(data); renderHistory();
+      });
+    });
+  }
+
+  /* ---------- export / clear ---------- */
+  document.getElementById('exportCsv').addEventListener('click', function(){
+    var rows = [['kind','timestamp','category','label','strength','amount','estimated_mg','triggers','used_nicotine','intensity','note']];
+    data.doses.forEach(function(d){
+      rows.push(['dose', d.timestamp, d.category, d.label, d.strength != null ? d.strength : '', d.amount != null ? d.amount : '', d.estimatedMg != null ? d.estimatedMg : '', '', '', '', d.note || '']);
+    });
+    data.cravings.forEach(function(c){
+      rows.push(['craving', c.timestamp, '', '', '', '', '', (c.triggers||[]).join('|'), c.usedNicotine ? 'yes':'no', c.intensity, c.note || '']);
+    });
+    var csv = rows.map(function(r){
+      return r.map(function(field){ var f=String(field).replace(/"/g,'""'); return /[",\n]/.test(f) ? '"'+f+'"' : f; }).join(',');
+    }).join('\n');
+    var blob = new Blob([csv], { type: 'text/csv' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a'); a.href = url; a.download = 'taper-log-' + new Date().toISOString().slice(0,10) + '.csv';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+  });
+
+  document.getElementById('clearAll').addEventListener('click', function(){
+    if(!confirm('Delete all logged doses, cravings, and saved reasons? This cannot be undone.')) return;
+    data.doses = []; data.cravings = []; data.affirmations = [];
+    saveData(data); renderHistory(); renderDashboard(); renderMotivation();
+    showToast('All data cleared');
+  });
+
+})();
+</script>
+</body>
+</html>
